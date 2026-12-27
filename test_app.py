@@ -1,5 +1,6 @@
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -9,7 +10,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from app import Handler, ThreadingHTTPServer
-from db import init
+from db import init, connection, rows
+from analysis_core import save_review
 import collect
 
 class Workflow(unittest.TestCase):
@@ -91,8 +93,97 @@ class Workflow(unittest.TestCase):
             body = dict(team_id="godlike",question="List recorded results")
             for _ in range(2):
                 result = self.call("/api/ask",body)
-                self.assertEqual(len(result["sources"]),5)
+                self.assertEqual(sum("M14" not in r["label"] for r in result["sources"]),5)
+                self.assertTrue(any("&t=7483s" in r["url"] for r in result["sources"]))
+                prompt = json.loads(mock_url.call_args.args[0].data)
+                evidence = json.loads(prompt["messages"][1]["content"])["evidence"]
+                ids = [r["id"] for r in result["sources"]]
+                self.assertEqual(ids,list(range(1,len(evidence)+1)))
+                self.assertEqual([r["id"] for r in evidence],ids)
             self.assertEqual(mock_url.call_count,1)
+
+    def test_edit_move_collision_and_delete(self):
+        self.call("/api/reviews", self.review)
+        def reviews():
+            return self.call("/api/analysis", {})["reviews"]
+        original, = reviews()
+        self.call("/api/reviews", dict(original, original=original, map="Miramar", phase=5))
+        moved, = reviews()
+        self.assertEqual((moved["phase"], moved["map"]), (5,"Miramar"))
+        self.call("/api/reviews", dict(moved,phase=6))
+        for change in (dict(phase=6),dict(map="Erangel"),dict(inside=7)):
+            with self.assertRaises(HTTPError):
+                self.call("/api/reviews", dict(moved,original=moved,**change))
+        zone6, zone5 = reviews()
+        self.assertEqual(zone5,moved)
+        self.call("/api/reviews/delete",dict(original=zone6))
+        self.call("/api/reviews",dict(moved,finishes=2))
+        with self.assertRaises(HTTPError):
+            self.call("/api/reviews/delete",dict(original=moved))
+        self.call("/api/reviews/delete",dict(original=reviews()[0]))
+        self.assertEqual(reviews(),[])
+        with connection() as db:
+            self.assertEqual(rows(db,"matches"),[])
+        self.call("/api/reviews",self.review)
+
+    def test_shared_map_requires_explicit_correction(self):
+        for phase in (3,4):
+            self.call("/api/reviews",dict(self.review,phase=phase))
+        original=self.call("/api/analysis",{})["reviews"][0]
+        edit=dict(original,original=original,map="Miramar")
+        with self.assertRaises(HTTPError):
+            self.call("/api/reviews",edit)
+        self.call("/api/reviews",dict(edit,correct_match_map=True))
+        self.assertEqual([r["map"] for r in self.call("/api/analysis",{})["reviews"]],["Miramar"]*2)
+
+    def test_newest_examples(self):
+        with connection() as db:
+            for i in range(1,62):
+                save_review(db, dict(self.review,round_no=i))
+            save_review(db,dict(self.review,event_id="bmps26"))
+        with patch.dict(os.environ,{"NVIDIA_API_KEY":"fake"}), patch("app.inference",return_value="Example [1]") as model:
+            response=self.call("/api/summary",{})
+        examples=json.loads(json.loads(model.call_args.args[0])["messages"][1]["content"])["examples"]
+        self.assertEqual(len(examples),60)
+        self.assertEqual(response["sources"][0]["event_id"],"bmps26")
+        self.assertEqual(examples[0]["event"],response["sources"][0]["event"])
+        self.assertEqual(examples[0]["id"],1)
+        self.assertEqual([examples[0][k] for k in ("reveal","depart","entry","majority")],[600,610,650,670])
+        self.assertEqual([r["round_no"] for r in examples[1:]],list(range(61,2,-1)))
+
+    def test_errors_are_scoped(self):
+        for err, word in [(sqlite3.OperationalError("private"),"Database"), (KeyError("private"),"field")]:
+            with patch("app.rows",side_effect=err), self.assertRaises(HTTPError) as caught:
+                self.call("/api/analysis",{})
+            self.assertEqual(caught.exception.code,500)
+            message=json.load(caught.exception)["error"]
+            self.assertIn(word,message)
+            self.assertNotIn("private",message)
+            self.assertNotIn("NVIDIA",message)
+        with patch.dict(os.environ,{"NVIDIA_API_KEY":"fake"}), patch("app.last_inference",-10), patch("app.urlopen") as mock_url:
+            mock_url.return_value.__enter__.return_value.read.return_value=b'{}'
+            with self.assertRaises(HTTPError) as caught:
+                self.call("/api/ask",dict(team_id="godlike",question="Evidence?"))
+            self.assertEqual(caught.exception.code,502)
+            self.assertIn("NVIDIA",json.load(caught.exception)["error"])
+
+    def test_vision(self):
+        import cv2
+        import numpy as np
+        from vision import measure
+        frame=np.zeros((748,1330,3),np.uint8)
+        self.assertIsNone(measure(frame,"map")["circle"])
+        self.assertEqual(measure(frame,"table")["bars"],[])
+        self.assertEqual(measure(frame,"duel")["bars"],[])
+        cv2.circle(frame,(665,374),195,(255,255,255),2)
+        result=measure(frame,"map")
+        self.assertAlmostEqual(result["circle"]["radius"],195,delta=6)
+        self.assertNotIn("radius_fraction",result)
+        for left in (559,749):
+            frame[86:109,left:left+125]=(175,170,0)
+        for left in (616,633,650,806):
+            frame[44:76,left:left+10]=(45,230,55)
+        self.assertEqual(measure(frame,"duel")["bars"],[3,1])
 
 if __name__ == "__main__":
     unittest.main()

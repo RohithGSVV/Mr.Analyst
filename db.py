@@ -3,6 +3,13 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
+
+DATABASE_ERRORS = (sqlite3.Error,) + ((psycopg.Error,) if psycopg else ())
+
 ROOT = Path(__file__).resolve().parent
 
 def load_config():

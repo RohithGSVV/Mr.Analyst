@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr.Analyst · BGMI scouting</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body><aside><a class="brand" href="#overview"><i aria-hidden="true">M</i>Mr.Analyst</a><div class="game">BGMI <small>Scouting workspace</small></div><nav aria-label="Workspace">
-<a href="#overview">Team overview</a><a href="#compare">Head to head</a><a href="#standings">Stage standings</a><a href="#directory">Team directory</a><a href="#analyst">Ask the analyst</a><a href="#rotations">Rotation review</a><a href="#calendar">Event calendar</a><a href="#feeds">Broadcasts</a></nav><div class="railfoot">Local BGMI archive</div></aside>
+<a href="#overview">Team overview</a><a href="#matchLab">Match lab</a><a href="#compare">Head to head</a><a href="#standings">Stage standings</a><a href="#directory">Team directory</a><a href="#analyst">Ask the analyst</a><a href="#rotations">Rotation review</a><a href="#calendar">Event calendar</a><a href="#feeds">Broadcasts</a></nav><div class="railfoot">Local BGMI archive</div></aside>
 <main><header><span>BGMI <b>/</b> Team scouting</span><label class="search">Team or region <input id="search" type="search" placeholder="GodLike, GODL, India…"></label></header>
 <div id="searchResults" hidden></div><div id="status" role="status"></div><p id="updateNotice" hidden>New collection results are available. <a href="#feeds">View updates</a></p>
 <section id="overview"><div class="hero"><div><p class="kicker">TEAM DOSSIER</p><h1 id="teamName">GodLike Esports</h1><p id="teamMeta">India &nbsp; / &nbsp; BGMI &nbsp; / &nbsp; Tracking since 2024</p></div><div class="radar" aria-hidden="true"><i></i><b></b><em></em></div></div>
@@ -21,6 +21,33 @@
 </div>
 <div class="sectionhead"><h3>Stage results</h3><span id="count"></span></div>
 <div class="tablewrap"><table><thead><tr><th>Event</th><th>Stage</th><th>Rank</th><th>Matches</th><th>Wins</th><th>Finish pts</th><th>Total pts</th><th>Source</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+<section id="matchLab">
+  <div class="sectionhead">
+    <div><p class="kicker">Match lab · GodLike case study</p><h2>Inside Match 14</h2></div>
+    <div id="matchResult"></div>
+  </div>
+  <div class="scopeLine"><strong id="matchTitle"></strong><small>Selected moments · approximate broadcast times</small></div>
+  <div id="moments" role="group" aria-label="Match moments"></div>
+  <article class="film">
+    <div id="circleView"></div>
+    <div aria-live="polite" id="moment"></div>
+  </article>
+  <div class="filmNote">
+    <p><strong>Watch the smoke count.</strong> At 28:04, GodLike and Nebula each had 14. By 29:06, GodLike still had 13 at the compound while Nebula had three on the slope. Replay that minute and check which crossings needed smoke and which had hard cover.</p>
+    <small>OpenCV estimates the orange label relative to each white circle and counts green bars. Team identity, game clock and finishes were checked visually. Gaps, camera cuts and new circles prevent reconstruction of a continuous route. Running totals stay out of zone statistics.</small>
+  </div>
+  <details id="frameLab"><summary>Analyse a local screenshot or video frame with OpenCV</summary>
+    <p>Use an uncropped 16:9 BMPS 2026 feed. Pause on a clear frame and select its layout. Only the selected frame goes to the local server. No recording or measurement is saved.</p>
+    <div class="filters">
+      <label>Local file<input type="file" id="clip" accept="image/*,video/*"></label>
+      <label>Broadcast layout<select id="layout"><option value="map">Map · orange marker</option><option value="table">Gameplay · side table</option><option value="duel">Gameplay · final two</option></select></label>
+      <button type="button" class="primary" id="inspect" disabled>Analyse frame</button>
+    </div>
+    <video id="player" controls muted playsinline hidden></video>
+    <canvas id="preview" width="1330" height="748" hidden></canvas>
+    <p id="reading" aria-live="polite"></p>
+  </details>
 </section>
 <section id="compare">
   <div class="sectionhead">
@@ -81,5 +108,5 @@
   <p id="cadence"></p>
   <div class="tablewrap"><table><thead><tr><th>Source</th><th>Status</th><th>Records</th><th>Last success</th></tr></thead><tbody id="syncLog"></tbody></table></div>
 </section></main>
-<dialog id="editor"><form id="reviewForm"><div class="sectionhead"><div><p class="kicker" id="reviewTeam">GodLike Esports</p><h2>Log a phase</h2></div><button type="button" id="close">Close</button></div><p>Use the in-game clock in seconds for rotation timings. Leave unobserved values blank. Saving the same event, stage, round and phase updates its review.</p><div id="fields"></div><p id="formError" role="alert"></p><button class="primary">Save phase review</button></form></dialog>
+<dialog id="editor"><form id="reviewForm"><div class="sectionhead"><div><p class="kicker" id="reviewTeam">GodLike Esports</p><h2 id="reviewTitle">Log a phase</h2></div><button type="button" id="close">Close</button></div><p>Use the in-game clock in seconds for rotation timings. Leave unobserved values blank. Saving the same event, stage, round and phase updates its review.</p><div id="fields"></div><label id="changeAll" hidden><input type="checkbox" id="confirmMap"> Apply this map to all teams and zones in this match</label><p id="formError" role="alert"></p><button class="primary">Save phase review</button> <button id="removeReview" type="button" hidden>Delete review</button></form></dialog>
 </body></html>

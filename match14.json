@@ -1,0 +1,210 @@
+{
+  "team_id": "godlike",
+  "event_id": "bmps26",
+  "round_no": 14,
+  "stage": "Grand finals",
+  "map": "Erangel",
+  "title": "GodLike · BMPS 2026 Grand finals · M14 · Erangel",
+  "result": "1st · 10 finishes · 20 points",
+  "result_url": "https://community.iqoo.com/in/thread/159732",
+  "gameplay_url": "https://www.youtube.com/watch?v=WhnQzZb04jk",
+  "map_url": "https://www.youtube.com/watch?v=Iv8GFGchTUM",
+  "samples": [
+    {
+      "title": "Crowded approach",
+      "clock": null,
+      "phase": null,
+      "finishes": 1,
+      "map_second": 6403,
+      "map_note": "Overlapping tags south of Gatka obscure the team anchor. The map leaderboard shows one GodLike finish.",
+      "measurement": {
+        "circle": {
+          "x": 331,
+          "y": 342,
+          "radius": 300,
+          "support": 92
+        },
+        "marker": null
+      }
+    },
+    {
+      "title": "Near Pochinki",
+      "clock": null,
+      "phase": null,
+      "finishes": 2,
+      "map_second": 6504,
+      "map_note": "The orange GodLike label appears near VE, northwest of the circle centre. The tally has reached two finishes.",
+      "measurement": {
+        "circle": {
+          "x": 437,
+          "y": 302,
+          "radius": 180,
+          "support": 90
+        },
+        "marker": {
+          "x": 363,
+          "y": 248,
+          "width": 82
+        },
+        "dx": -0.411,
+        "dy": -0.3,
+        "radius_fraction": 0.509
+      }
+    },
+    {
+      "title": "Four green bars",
+      "clock": "13:57",
+      "phase": 3,
+      "finishes": 3,
+      "map_second": 6572,
+      "map_note": "GodLike’s marker is northwest of centre near Pochinki.",
+      "measurement": {
+        "circle": {
+          "x": 440,
+          "y": 305,
+          "radius": 180,
+          "support": 72
+        },
+        "marker": {
+          "x": 375,
+          "y": 254,
+          "width": 108
+        },
+        "dx": -0.361,
+        "dy": -0.283,
+        "radius_fraction": 0.459
+      },
+      "gameplay_second": 6572,
+      "gameplay_note": "The broadcast shows VE at a two-storey house with GodLike tags on the hillside beyond it. GodLike has four green bars and three finishes.",
+      "bars": 4
+    },
+    {
+      "title": "A tighter circle",
+      "clock": "18:45",
+      "phase": 5,
+      "finishes": 5,
+      "map_second": 6861,
+      "map_note": "The orange cluster sits southwest of the new centre. This change alone cannot establish a rotation.",
+      "measurement": {
+        "circle": {
+          "x": 428,
+          "y": 339,
+          "radius": 211,
+          "support": 82
+        },
+        "marker": {
+          "x": 382,
+          "y": 387,
+          "width": 116
+        },
+        "dx": -0.218,
+        "dy": 0.227,
+        "radius_fraction": 0.315
+      },
+      "gameplay_second": 6862,
+      "gameplay_note": "Seven teams remain. GodLike shows three green bars and five finishes, up from three at 13:57.",
+      "bars": 3
+    },
+    {
+      "title": "Five teams left",
+      "clock": "22:16",
+      "phase": 6,
+      "finishes": 5,
+      "map_second": 7072,
+      "map_note": "GodLike is west of centre with 7GS to the north and Nebula on the southern side.",
+      "measurement": {
+        "circle": {
+          "x": 361,
+          "y": 437,
+          "radius": 194,
+          "support": 69
+        },
+        "marker": {
+          "x": 284,
+          "y": 426,
+          "width": 123
+        },
+        "dx": -0.397,
+        "dy": -0.057,
+        "radius_fraction": 0.401
+      },
+      "gameplay_second": 7073,
+      "gameplay_note": "Five teams remain. GodLike still shows three green bars and five finishes.",
+      "bars": 3
+    },
+    {
+      "title": "Final two",
+      "clock": "28:04",
+      "phase": 8,
+      "finishes": 6,
+      "map_second": 7421,
+      "map_note": "GodLike’s tags are grouped on the northwest side. Nebula’s labels stretch across the southern half.",
+      "measurement": {
+        "circle": {
+          "x": 322,
+          "y": 350,
+          "radius": 100,
+          "support": 57
+        },
+        "marker": {
+          "x": 285,
+          "y": 304,
+          "width": 122
+        },
+        "dx": -0.37,
+        "dy": -0.46,
+        "radius_fraction": 0.59
+      },
+      "gameplay_second": 7421,
+      "gameplay_note": "GodLike has three green bars against Nebula’s four. Both teams have 14 smokes. GodLike has six finishes.",
+      "bars": 3
+    },
+    {
+      "title": "Smoke advantage",
+      "clock": "29:06",
+      "phase": 9,
+      "finishes": null,
+      "map_second": 7482,
+      "map_note": "The white ring is too obscured for a reliable measurement.",
+      "measurement": {
+        "circle": null,
+        "marker": {
+          "x": 282,
+          "y": 280,
+          "width": 126
+        }
+      },
+      "gameplay_second": 7483,
+      "gameplay_note": "GodLike groups at the buildings with 13 smokes left. Nebula is spread from the ridge to a car with three smokes left. The green bars still show three against four.",
+      "bars": 3
+    },
+    {
+      "title": "Two knocks",
+      "clock": "30:16",
+      "phase": 9,
+      "finishes": 7,
+      "map_second": 7552,
+      "map_note": "The detector cannot resolve the ring. No position is plotted.",
+      "measurement": {
+        "circle": null,
+        "marker": {
+          "x": 295,
+          "y": 327,
+          "width": 108
+        }
+      },
+      "gameplay_second": 7553,
+      "gameplay_note": "GodLike has one green bar, two red bars and seven finishes. The feed shows Admino knocking PhoENIX. The smoke count is nine to zero.",
+      "bars": 1
+    },
+    {
+      "title": "Recovery",
+      "clock": "30:40",
+      "phase": 9,
+      "finishes": null,
+      "gameplay_second": 7578,
+      "gameplay_note": "The top display now shows two green bars for each team. GodLike has eight smokes and Nebula has none. Smoke covers the ground between the compound and the slope.",
+      "bars": 2
+    }
+  ]
+}

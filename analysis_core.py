@@ -19,6 +19,32 @@ def integer(data, field, low, high, optional=False):
         raise ValueError(f"{field} must be between {low} and {high}")
     return n
 
+REVIEW_KEYS = ("team_id", "event_id", "stage", "round_no", "phase")
+MATCH_WHERE = "event_id=? AND stage=? AND round_no=?"
+REVIEW_WHERE = "team_id=? AND " + MATCH_WHERE + " AND phase=?"
+
+
+def delete_review(db, original):
+    """Remove the version the editor opened, within the caller's transaction."""
+    if not isinstance(original, dict) or not all(k in original for k in REVIEW_KEYS):
+        raise ValueError("Open an existing review first.")
+    key = tuple(original[k] for k in REVIEW_KEYS)
+    if not all(isinstance(v, str) for v in key[:3]) or not all(type(v) is int for v in key[3:]):
+        raise ValueError("Invalid review key.")
+    row = query(db, "SELECT * FROM reviews WHERE " + REVIEW_WHERE, key).fetchone()
+    stale = "This review changed or was deleted. Reload and reopen it."
+    if row is None or dict(row) != {k:v for k,v in original.items() if k not in ("event", "date")}:
+        raise ValueError(stale)
+    # Compare the entire snapshot on delete too, so a concurrent save wins.
+    where = " AND ".join(f"{k} IS NULL" if row[k] is None else f"{k}=?" for k in row.keys())
+    args = tuple(row[k] for k in row.keys() if row[k] is not None)
+    if query(db, "DELETE FROM reviews WHERE " + where, args).rowcount != 1:
+        raise ValueError(stale)
+    match = key[1:4]
+    query(db, f"DELETE FROM matches WHERE {MATCH_WHERE} AND NOT EXISTS "
+              f"(SELECT 1 FROM reviews WHERE {MATCH_WHERE})", match + match)
+
+
 def save_review(db, data):
     review = {}
     for field in ("team_id", "event_id", "stage", "map", "origin", "via", "destination", "mode", "shape", "source"):
@@ -45,18 +71,35 @@ def save_review(db, data):
         raise ValueError("First entry must precede majority entry")
     review["losses"] = integer(data, "losses", 0, review["alive"], optional=True)
     review["finishes"] = integer(data, "finishes", 0, 100, optional=True)
-    # One map per stage round, including concurrent tagging of different zones.
+    # An edit is a move. A failed insert rolls the original and its map back.
+    original = data.get("original")
+    editing = original is not None
     match_key = (review["event_id"], review["stage"], review["round_no"])
+    if editing:
+        delete_review(db, original)
     query(db, "INSERT INTO matches (event_id,stage,round_no,map) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
           (*match_key, review["map"]))
-    match = query(db, "SELECT map FROM matches WHERE event_id=? AND stage=? AND round_no=?", match_key).fetchone()
+    # Serialize map corrections on the match row before checking other teams and zones.
+    query(db, f"UPDATE matches SET map=map WHERE {MATCH_WHERE}", match_key)
+    match = query(db, "SELECT map FROM matches WHERE " + MATCH_WHERE, match_key).fetchone()
     if match["map"] != review["map"]:
-        raise ValueError(f"This round is already recorded on {match['map']}")
-    keys = ("team_id", "event_id", "stage", "round_no", "phase")
+        shared = query(db, f"SELECT 1 FROM reviews WHERE {MATCH_WHERE} AND (team_id<>? OR phase<>?)",
+                       (*match_key, review["team_id"], review["phase"])).fetchone()
+        if shared:
+            same_match = editing and match_key == (original["event_id"], original["stage"], original["round_no"])
+            if not same_match or data.get("correct_match_map") is not True:
+                raise ValueError(f"Other reviews use {match['map']}. Edit the original match and confirm the map change for all reviews.")
+            query(db, f"UPDATE reviews SET map=? WHERE {MATCH_WHERE}", (review["map"], *match_key))
+        query(db, f"UPDATE matches SET map=? WHERE {MATCH_WHERE}", (review["map"], *match_key))
     fields = list(review)
-    assignments = ",".join(f"{f}=excluded.{f}" for f in fields if f not in keys)
     sql = (f"INSERT INTO reviews ({','.join(fields)}) VALUES ({','.join('?' for _ in fields)}) "
-           f"ON CONFLICT ({','.join(keys)}) DO UPDATE SET {assignments}")
+           f"ON CONFLICT ({','.join(REVIEW_KEYS)}) ")
+    if editing:
+        if not query(db, sql + "DO NOTHING", tuple(review.values())).rowcount:
+            raise ValueError("A review already exists at that destination. Choose a different zone.")
+        return
+    assignments = ",".join(f"{f}=excluded.{f}" for f in fields if f not in REVIEW_KEYS)
+    sql += f"DO UPDATE SET {assignments}"
     query(db, sql, tuple(review.values()))
 
 def favour(row):

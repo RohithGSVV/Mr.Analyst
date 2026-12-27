@@ -73,3 +73,26 @@ td{font-variant-numeric:tabular-nums}
 .scopeLine{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.9rem}
 .search input{width:min(17rem,100%)}
 @media(max-width:580px){.search input{width:100%}}
+
+aside{overflow-y:auto}
+#removeReview{color:#932f21;border-color:#c79f98}
+#matchResult a{font-weight:700}
+#moments{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.65rem}
+#moments button{font-size:.88rem;font-variant-numeric:tabular-nums;padding:.5rem .72rem}
+#moments button[aria-pressed=true]{background:#183c33;color:#dcf889;border-color:#183c33}
+.film{display:grid;grid-template-columns:minmax(12rem,31%) 1fr;gap:1.5rem;align-items:center;padding:.9rem}
+#circleView{background:#102e29;color:#eff7ea;border-radius:5px;text-align:center;padding:.9rem;display:grid;place-items:center;min-height:16rem}
+#circleView svg{width:100%;max-width:13rem;display:block}
+#circleView small{color:#dcebdd;font-size:.8rem}
+#moment{padding:.4rem .5rem .4rem 0}
+#moment h3{font-size:1.38rem;margin-bottom:.15rem}
+#moment p{margin:.65rem 0}
+#moment a{font-weight:700}
+.filmNote{margin:1rem 0;border-left:3px solid #78976a;padding-left:1rem}
+.filmNote p{margin-bottom:.45rem}
+#frameLab p{margin:.7rem 0}
+#frameLab label,#frameLab input{max-width:100%;min-width:0}
+#frameLab .filters{align-items:end}
+#frameLab canvas,#frameLab video{width:100%;max-width:52rem;border-radius:6px}
+#reading{font-weight:600}
+@media(max-width:720px){.film{grid-template-columns:1fr;gap:.5rem}#circleView{min-height:8rem}#circleView svg{max-width:10rem}}

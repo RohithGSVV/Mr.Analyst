@@ -11,6 +11,135 @@ async function boot() {
     return result;
   };
   const catalog = await api("catalog");
+
+  function matchLab(report){
+    el("matchTitle").textContent=report.title;
+    el("matchResult").innerHTML=link(report.result_url,report.result);
+    const moments=el("moments");
+    function show(i){
+      const s=report.samples[i], m=s.measurement;
+      [...moments.children].forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
+      const marker=m?.radius_fraction!=null;
+      const caption=marker ? `${Math.round(m.radius_fraction*100)}% of radius from centre` :
+        (m?.circle?"Marker obscured":"Position unavailable");
+      const diagram=m?.circle?`<svg viewBox="-120 -120 240 240" aria-hidden="true">
+        <circle r="98" fill="#20483e" stroke="#f2f7e9" stroke-width="2"/>
+        <g stroke="#a1c4b8" opacity=".55" fill="none" stroke-dasharray="4 5">
+          <circle r="49"/><path d="M0 -98V98M-98 0H98"/>
+        </g>
+        <circle r="3" fill="#fff"/>
+        <text y="-105" text-anchor="middle" fill="#d7eac2" font-size="13">N</text>
+        ${marker?`<circle cx="${98*m.dx}" cy="${98*m.dy}" r="9" fill="#ff9d44" stroke="#fff" stroke-width="2"/>`:""}
+      </svg>`:"";
+      el("circleView").innerHTML=diagram+`<div><strong>${caption}</strong><br><small>${m?.circle?`White edge detected at ${m.circle.support}% of angles`:"No reliable circle for this frame"}</small></div>`;
+      const lines=["map","gameplay"].map(feed=>{
+        const second=s[feed+"_second"];
+        if(second==null)return "";
+        const name=feed==="map"?"Map":"Gameplay";
+        return `<p>${link(report[feed+"_url"]+"&t="+second+"s",name+" ↗")} · ${esc(s[feed+"_note"])}</p>`;
+      });
+      el("moment").innerHTML=`<h3>${esc(s.title)}</h3>
+        <small>${s.phase?`Zone ${s.phase} · ${s.bars} green bars`:"Map only"} · ${s.finishes==null?"Finish tally unknown":`${s.finishes} cumulative finishes`}</small>
+        ${lines.join("")}`;
+    }
+    report.samples.forEach((sample,i)=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.textContent=sample.clock||"Map · "+sample.finishes+" finish"+(sample.finishes===1?"":"es");
+      b.title=sample.title;
+      b.onclick=()=>show(i);
+      moments.appendChild(b);
+    });
+    show(2);
+  }
+
+  function frameLab(){
+    const clip=el("clip"), player=el("player"), canvas=el("preview"), go=el("inspect");
+    const ctx=canvas.getContext("2d",{willReadFrequently:true}), output=el("reading");
+    let url, media, version=0;
+    function clear(){
+      ++version;
+      output.textContent="";
+      canvas.hidden=true;
+    }
+    function preview(){
+      ctx.drawImage(media,0,0,canvas.width,canvas.height);
+      canvas.hidden=false;
+    }
+    function failed(){
+      output.textContent="Cannot open this file. Try a PNG or a browser-compatible MP4.";
+      go.disabled=true;
+    }
+    clip.onchange=()=>{
+      clear();
+      go.disabled=true;
+      player.pause();
+      player.hidden=true;
+      player.removeAttribute("src");
+      player.load();
+      if(url)URL.revokeObjectURL(url);
+      const file=clip.files[0];
+      if(!file)return;
+      url=URL.createObjectURL(file);
+      const video=file.type.startsWith("video/");
+      media=video?player:new Image();
+      const current=media;
+      media.onerror=()=>{if(current===media)failed()};
+      media[video?"onloadeddata":"onload"]=()=>{
+        if(current!==media)return;
+        const ratio=video?player.videoWidth/player.videoHeight:media.naturalWidth/media.naturalHeight;
+        if(Math.abs(ratio-16/9)>.04){
+          output.textContent="Choose an uncropped 16:9 frame.";
+          return;
+        }
+        go.disabled=false;
+        if(video)player.hidden=false;
+        else preview();
+      };
+      media.src=url;
+    };
+    player.onplay=player.onseeking=clear;
+    el("layout").onchange=()=>{
+      clear();
+      if(media && media!==player && !go.disabled)preview();
+    };
+    go.onclick=async()=>{
+      player.pause();
+      if(media===player && (player.seeking||player.readyState<2)){
+        output.textContent="Wait for the video to finish seeking.";
+        return;
+      }
+      const id=++version, layout=el("layout").value;
+      output.textContent="Checking frame…";
+      try{
+        preview();
+        const response=await fetch("/api/vision/"+layout,{method:"POST",headers:{"Content-Type":"application/octet-stream"},
+          body:ctx.getImageData(0,0,canvas.width,canvas.height).data});
+        const r=await response.json();
+        if(id!==version)return;
+        if(!response.ok)throw new Error(r.error);
+        if(layout!=="map"){
+          const names=layout==="duel"?["Left","Right"]:r.bars.map((_,i)=>"Row "+(i+1));
+          output.textContent=r.bars.length?"Green bars · "+r.bars.map((n,i)=>names[i]+" "+(n??"—")).join(" / ")+". Check team order. A dash means unreadable.":"No matching status panel detected.";
+          return;
+        }
+        const ring=(point,radius,color)=>{
+          ctx.beginPath();
+          ctx.arc(320+point.x,point.y,radius,0,2*Math.PI);
+          ctx.strokeStyle=color;
+          ctx.lineWidth=4;
+          ctx.stroke();
+        };
+        if(r.circle)ring(r.circle,r.circle.radius,"#dcff67");
+        if(r.marker)ring(r.marker,13,"#ff9933");
+        const label=r.circle?`Circle edge visible at ${r.circle.support}% of angles.`:"No reliable circle.";
+        output.textContent=label+(r.radius_fraction!=null?` Orange marker ≈ ${Math.round(r.radius_fraction*100)}% of radius from centre. Check the team label.`:" Relative position unknown.");
+      }catch(error){if(id===version)output.textContent=error.message}
+    };
+  }
+  matchLab(catalog.match_report);
+  frameLab();
+
   const events = new Map(catalog.events.map(e => [e.id,e]));
   let team = catalog.teams.find(t=>t.id===sessionStorage.getItem("team")) || catalog.teams.find(t=>t.id==="godlike");
   let revision = 0;
@@ -419,18 +548,41 @@ async function boot() {
     const [name,label,type,required]=f;
     return `<label>${esc(label)}${Array.isArray(type)?`<select name="${name}">${options(type)}</select>`:`<input name="${name}" type="${type}" ${required?"required":""} ${type==="number"?'min="0" step="1"':""}>`}</label>`;
   }).join("");
+  let editing = null;
+  function showMapOption(){
+    const fields=el("reviewForm").elements;
+    const sameMatch=editing && ["event_id","stage","round_no"].every(k=>fields[k].value===String(editing[k]));
+    el("changeAll").hidden=!sameMatch || fields.map.value===editing.map;
+    el("confirmMap").checked=false;
+  }
+  el("fields").oninput=e=>{
+    if(["event_id","stage","round_no","map"].includes(e.target.name))showMapOption();
+  };
   function openForm(r){
+    editing = r || null;
+    el("removeReview").hidden = !editing;
+    el("reviewTitle").textContent = editing ? "Edit phase" : "Log a phase";
     const form=el("reviewForm");form.reset();el("formError").textContent="";
     if(r){for(const [k,v] of Object.entries(r))if(form.elements[k])form.elements[k].value=v??""}
     else{form.elements.event_id.value="bmps24";form.elements.stage.value="Grand finals"}
+    showMapOption();
     el("editor").showModal();
   }
   el("openReview").onclick=()=>openForm();
   el("close").onclick=()=>el("editor").close();
+  el("removeReview").onclick=async ()=>{
+    if(!editing || !confirm("Delete this phase review? This cannot be undone."))return;
+    try{
+      await api("reviews/delete",{original:editing});
+      el("editor").close();
+      el("status").textContent="Phase review deleted.";
+      await analysis();
+    }catch(err){el("formError").textContent=err.message}
+  };
   el("reviewForm").onsubmit=async e=>{
     e.preventDefault();
     try{
-      await api("reviews",{...Object.fromEntries(new FormData(e.target)),team_id:team.id});
+      await api("reviews",{...Object.fromEntries(new FormData(e.target)),team_id:team.id,original:editing,correct_match_map:el("confirmMap").checked});
       el("editor").close();el("status").textContent="Phase review saved.";await analysis();
     }catch(err){el("formError").textContent=err.message}
   };
