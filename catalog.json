@@ -1,0 +1,142 @@
+{
+  "teams": [
+    {
+      "id": "godlike",
+      "name": "GodLike Esports",
+      "aliases": "GODL, Hero Xtreme GodLike, HeroXTRGodLike",
+      "region": "India",
+      "game": "BGMI"
+    }
+  ],
+  "events": [
+    {
+      "id": "bgms24",
+      "name": "BGMI Masters Series S3",
+      "organizer": "NODWIN Gaming",
+      "category": "Third-party",
+      "tier": null,
+      "start_date": "2024-07-19",
+      "end_date": "2024-08-11",
+      "source": "https://www.talkesport.com/news/bgms-season-3-points-table-live-tracker/",
+      "game": "BGMI",
+      "region": "India"
+    },
+    {
+      "id": "bmps24",
+      "name": "BMPS 2024",
+      "organizer": "KRAFTON India",
+      "category": "Official",
+      "tier": "A",
+      "start_date": "2024-08-20",
+      "end_date": "2024-09-29",
+      "source": "https://esportsamaze.com/bgmi/tournaments",
+      "game": "BGMI",
+      "region": "India"
+    },
+    {
+      "id": "bgis25",
+      "name": "BGIS 2025",
+      "organizer": "KRAFTON India",
+      "category": "Official",
+      "tier": "A",
+      "start_date": "2025-02-16",
+      "end_date": "2025-04-27",
+      "source": "https://esportsamaze.com/bgmi/tournaments",
+      "game": "BGMI",
+      "region": "India"
+    },
+    {
+      "id": "bmps26",
+      "name": "BMPS 2026",
+      "organizer": "KRAFTON India",
+      "category": "Official",
+      "tier": "A",
+      "start_date": "2026-05-06",
+      "end_date": "2026-06-21",
+      "source": "https://esportsamaze.com/bgmi/tournaments",
+      "game": "BGMI",
+      "region": "India"
+    },
+    {
+      "id": "sky26",
+      "name": "Skyesports Championship 2026",
+      "organizer": "Skyesports",
+      "category": "Third-party",
+      "tier": "B",
+      "start_date": "2026-12-27",
+      "end_date": "2027-01-14",
+      "source": "https://esportsamaze.com/bgmi/tournaments/skyesports-championship-2026",
+      "game": "BGMI",
+      "region": "India"
+    },
+    {
+      "id": "bgis27",
+      "name": "BGIS 2027",
+      "organizer": "KRAFTON India",
+      "category": "Official",
+      "tier": "A",
+      "start_date": "2027-01-25",
+      "end_date": "2027-04-04",
+      "source": "https://esportsamaze.com/bgmi/tournaments",
+      "game": "BGMI",
+      "region": "India"
+    }
+  ],
+  "results": [
+    {
+      "event_id": "bgms24",
+      "stage": "League",
+      "placement": 14,
+      "matches": 24,
+      "wins": 0,
+      "finish_points": null,
+      "points": 189,
+      "source": "https://www.talkesport.com/news/bgms-season-3-points-table-live-tracker/",
+      "team_id": "godlike"
+    },
+    {
+      "event_id": "bgms24",
+      "stage": "Playoffs",
+      "placement": 7,
+      "matches": 8,
+      "wins": 1,
+      "finish_points": 36,
+      "points": 62,
+      "source": "https://www.sportsadda.asia/esports/news-esports/bgms-season-3-playoffs-points-table-standings-bgmi-masters-series-2024/",
+      "team_id": "godlike"
+    },
+    {
+      "event_id": "bmps24",
+      "stage": "Grand finals",
+      "placement": 3,
+      "matches": 18,
+      "wins": 3,
+      "finish_points": 93,
+      "points": 144,
+      "source": "https://www.sportsadda.asia/esports/news-esports/bmps-2024-grand-finals-points-table-standings-battlegrounds-mobile-india-pro-series-season-3/",
+      "team_id": "godlike"
+    },
+    {
+      "event_id": "bgis25",
+      "stage": "Grand finals",
+      "placement": 2,
+      "matches": null,
+      "wins": null,
+      "finish_points": null,
+      "points": null,
+      "source": "https://krafton.in/news/bgis-2025-kolkata-india/",
+      "team_id": "godlike"
+    },
+    {
+      "event_id": "bmps26",
+      "stage": "Grand finals",
+      "placement": 1,
+      "matches": 18,
+      "wins": null,
+      "finish_points": null,
+      "points": 162,
+      "source": "https://www.sportsdunia.com/esports/bgmi-esports-2026-year-in-review",
+      "team_id": "godlike"
+    }
+  ]
+}

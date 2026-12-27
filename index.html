@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr.Analyst · BGMI scouting</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><aside><a class="brand" href="#overview"><i aria-hidden="true">M</i>Mr.Analyst</a><div class="game">BGMI <small>Scouting workspace</small></div><nav aria-label="Workspace">
+<a href="#overview">Team overview</a><a href="#rotations">Rotation review</a><a href="#calendar">Event calendar</a></nav><div class="railfoot">BATTLEGROUNDS MOBILE INDIA</div></aside>
+<main><header><span>BGMI <b>/</b> Team scouting</span><label class="search">Team or region <input id="search" type="search" placeholder="Search GodLike, GODL, India…"></label></header>
+<div id="searchResults" hidden></div><div id="status" role="status"></div>
+<section id="overview"><div class="hero"><div><p class="kicker">TEAM DOSSIER</p><h1 id="teamName">GodLike Esports</h1><p id="teamMeta">India &nbsp; / &nbsp; BGMI &nbsp; / &nbsp; Tracking since 2024</p></div><div class="radar" aria-hidden="true"><i></i><b></b><em></em></div></div>
+<div class="sectionhead"><div><p class="kicker">Competition record</p><h2>Stage results</h2></div><span id="count"></span></div>
+<div class="filters" id="resultFilters"></div><div class="tablewrap"><table><thead><tr><th>Event</th><th>Stage</th><th>Rank</th><th>Matches</th><th>Wins</th><th>Finish pts</th><th>Total pts</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+<section id="rotations"><div class="sectionhead"><div><p class="kicker">Match analysis</p><h2>Rotation review</h2></div><button id="openReview" class="primary">Log a phase</button></div>
+<div class="filters" id="reviewFilters"></div><div class="analysisgrid"><article><h3>Finishes by zone</h3><div id="zones"></div></article><article><h3>Entry by circle pull</h3><div id="pulls"></div></article></div>
+<h3>Observed routes</h3><div id="routes"></div><div class="note"><div><h3>Scouting note</h3><p id="aiHint"></p></div><button id="summarize" type="button">Generate note</button></div><div id="noteText" aria-live="polite"></div></section>
+<section id="calendar"><div class="sectionhead"><div><p class="kicker">BGMI circuit</p><h2>Event calendar</h2></div><label>Show <select id="when"><option>Upcoming &amp; active</option><option>Past</option><option>All</option></select></label></div><div id="events"></div></section></main>
+<dialog id="editor"><form id="reviewForm"><div class="sectionhead"><div><p class="kicker">GodLike Esports</p><h2>Log a phase</h2></div><button type="button" id="close">Close</button></div><p>Use the in-game clock in seconds for rotation timings. Leave unobserved values blank. Saving the same event, stage, round and phase updates its review.</p><div id="fields"></div><p id="formError" role="alert"></p><button class="primary">Save phase review</button></form></dialog>
+</body></html>
