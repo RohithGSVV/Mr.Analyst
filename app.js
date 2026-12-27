@@ -22,17 +22,246 @@ async function boot() {
     `<label>${esc(title)}<select data-key="${key}" id="${group}-${key}">${options([["","All"],...entries])}</select></label>`;
   const collect = id => Object.fromEntries([...el(id).querySelectorAll("select")].map(s=>[s.dataset.key,s.value]));
   const shared = [["stage","Stage",catalog.stages],["tier","Tier",[...new Set(["S","A","B","C",...catalog.events.map(e=>e.tier||"Unrated")])]],["category","Organizer",["Official","Third-party"]]];
-  el("resultFilters").innerHTML=shared.map(a=>filter("result",...a)).join("");
   el("reviewFilters").innerHTML=[...shared,["event_id","Event",catalog.events.map(e=>[e.id,e.name])],["map","Map",catalog.maps],["pull","Circle at reveal",["Inside","Split","Outside"]]].map(a=>filter("review",...a)).join("");
-  function resultTable(){
-    const f=collect("resultFilters");
-    const results=catalog.results.filter(r=>{
-      const e=events.get(r.event_id);
-      return r.team_id===team.id && (!f.stage || r.stage===f.stage) && (!f.tier || (e.tier || "Unrated")===f.tier) && (!f.category || e.category===f.category);
-    }).sort((a,b)=>events.get(b.event_id).end_date.localeCompare(events.get(a.event_id).end_date));
-    el("count").textContent=`${results.length} sourced stage results`;
-    el("results").innerHTML=results.map(r=>`<tr><td>${link(r.source,events.get(r.event_id).name)}</td><td>${esc(r.stage)}</td>${["placement","matches","wins","finish_points","points"].map(k=>`<td>${esc(r[k])}</td>`).join("")}</tr>`).join("") || '<tr><td colspan="7">No sourced results match these filters.</td></tr>';
+  const teamsById = new Map(catalog.teams.map(t => [t.id,t]));
+  const rankings = new Map(catalog.rankings.map(r => [r.team_id,r]));
+  const label = r => events.get(r.event_id).name;
+  const stageKey = r => JSON.stringify([r.event_id,r.stage]);
+  const newest = (a,b) => events.get(b.event_id).end_date.localeCompare(events.get(a.event_id).end_date)
+    || catalog.stages.indexOf(b.stage)-catalog.stages.indexOf(a.stage);
+  const stages = new Map();
+  for(const r of [...catalog.results].sort(newest)){
+    const key = stageKey(r);
+    if(!stages.has(key)) stages.set(key,[]);
+    stages.get(key).push(r);
   }
+  const availableYears = [...new Set(catalog.results.map(r => events.get(r.event_id).end_date.slice(0,4)))].sort().reverse();
+  const recordFilters = [["year","Season",availableYears],...shared];
+  el("resultFilters").innerHTML = recordFilters.map(a=>filter("result",...a)).join("");
+  const valid = values => values.filter(Number.isFinite);
+  function average(values){
+    const numbers = valid(values);
+    if(!numbers.length) return "—";
+    return (numbers.reduce((sum,v)=>sum+v,0)/numbers.length).toFixed(1);
+  }
+  function median(values){
+    const nums = valid(values).sort((a,b)=>a-b);
+    if(!nums.length) return null;
+    const mid = Math.floor(nums.length/2);
+    return (nums[mid]+nums[nums.length-1-mid])/2;
+  }
+  const podiums = items => items.filter(r=>r.placement>=1 && r.placement<=3).length;
+  const stageName = row => `${label(row)} · ${row.stage}`;
+  const teamButton = id => `<button type="button" class="textBtn" data-profile="${esc(id)}">${esc(teamsById.get(id).name)}</button>`;
+  const stageButton = r => `<button class="textBtn" type="button" data-board="${esc(stageKey(r))}">${esc(label(r))}</button>`;
+  function filteredResults(){
+    const f = collect("resultFilters");
+    return catalog.results.filter(r=>{
+      const event = events.get(r.event_id);
+      return (!f.year || event.end_date.startsWith(f.year)) &&
+             (!f.stage || r.stage===f.stage) &&
+             (!f.tier || (event.tier||"Unrated")===f.tier) &&
+             (!f.category || event.category===f.category);
+    }).sort(newest);
+  }
+  function chart(items){
+    const max = Math.max(1,...valid(items.map(r=>r.points)));
+    el("scoreChart").innerHTML = items.map(r=>{
+      const known = Number.isFinite(r.finish_points) && r.finish_points<=r.points;
+      const total = r.points;
+      const width = known && total ? r.finish_points/total*100 : 0;
+      const breakdown = known ? `${r.finish_points} finish, ${total-r.finish_points} remaining` : "Breakdown unavailable";
+      const title = `${stageName(r)} · ${total??"Unknown"} total · ${breakdown}`;
+      return `<button class="scoreLine" type="button" title="${esc(title)}" aria-label="${esc(title)}" data-board="${esc(stageKey(r))}">
+        <span>${esc(label(r))}<small>${esc(r.stage)}</small></span>
+        <span class="track"><span class="segments ${known?"":"unassigned"}" style="width:${(total??0)*100/max}%"><span style="width:${width}%"></span></span></span>
+        <b>${esc(total)}</b></button>`;
+    }).join("") || empty("No scores in this selection.");
+  }
+  function snapshot(items){
+    const ranked = items.filter(r=>Number.isFinite(r.placement));
+    const scored = items.filter(r=>Number.isFinite(r.finish_points) && r.points>0);
+    const total = scored.reduce((sum,r)=>sum+r.points,0);
+    const finish = scored.reduce((sum,r)=>sum+r.finish_points,0);
+    const pct = total ? Math.round(100*finish/total)+"%" : "—";
+    const cards = [
+      ["Stages",items.length,`${new Set(items.map(r=>r.event_id)).size} tournaments`],
+      ["Average place",average(ranked.map(r=>r.placement)),`${ranked.length} ranked stages`],
+      ["Podiums",ranked.length?`${podiums(ranked)} / ${ranked.length}`:"—","Top-three finishes"],
+      ["Finish point share",pct,`${scored.length} stages with breakdowns`]
+    ];
+    el("snapshot").innerHTML = cards.map(([name,value,caption])=>
+      `<div><small>${name}</small><strong>${value}</strong><small>${caption}</small></div>`).join("");
+    const notes = [];
+    if(ranked.length){
+      const best = Math.min(...ranked.map(r=>r.placement));
+      const leaders = ranked.filter(r=>r.placement===best);
+      notes.push(`<strong>Best result</strong><p>Placed #${best} in ${leaders.map(r=>esc(stageName(r))).join(", ")}.</p>`);
+    }
+    const fields = items.filter(r=>Number.isFinite(r.points) && stages.get(stageKey(r)).filter(t=>Number.isFinite(t.points)).length>=2);
+    if(fields.length){
+      const latest = fields[0];
+      const scores = valid(stages.get(stageKey(latest)).map(r=>r.points));
+      const middle = median(scores);
+      const diff = latest.points-middle;
+      const delta = diff===0?"matched":`was ${Math.abs(diff)} points ${diff>0?"above":"below"}`;
+      notes.push(`<strong>Latest field comparison</strong><p>At ${esc(stageName(latest))}, the team scored ${latest.points} points. That ${delta} the median of ${middle} across ${scores.length} recorded teams.</p>`);
+    }
+    const comparable = items.filter(r=>{
+      const field = stages.get(stageKey(r));
+      return field.length >= 2 && Number.isFinite(r.placement) &&
+        field.every(t=>Number.isFinite(t.finish_points) && Number.isFinite(t.placement));
+    });
+    if(comparable.length){
+      const example = comparable.map(row=>{
+        const group = stages.get(stageKey(row));
+        const finishRank = 1+group.filter(r=>r.finish_points>row.finish_points).length;
+        const tied = group.filter(r=>r.finish_points===row.finish_points).length>1;
+        return {row,finishRank,tied,gap:Math.abs(finishRank-row.placement)};
+      }).sort((a,b)=>b.gap-a.gap)[0];
+      if(example.gap){
+        const {row,finishRank,tied}=example;
+        notes.push(`<strong>Finish points vs. placement</strong><p>The widest gap was at ${esc(stageName(row))}. The team ranked ${tied?"joint ":""}#${finishRank} on finish points and #${row.placement} overall.</p>`);
+      }
+    }
+    if(scored.length){
+      notes.push(`<strong>Scoring mix</strong><p>Finishes accounted for ${finish} of ${total} points in the ${scored.length} stages with a known breakdown. Other points can include placement and bonuses.</p>`);
+    }
+    el("insights").innerHTML = notes.join("") || empty("No stage breakdowns for this selection. Check the ranking snapshot or change the filters.");
+  }
+  function resultTable(){
+    const items = filteredResults().filter(r=>r.team_id===team.id);
+    el("count").textContent=`${items.length} sourced stage results`;
+    el("results").innerHTML=items.map(r=>`<tr><td>${stageButton(r)}</td><td>${esc(r.stage)}</td>
+      ${["placement","matches","wins","finish_points","points"].map(k=>`<td>${esc(r[k])}</td>`).join("")}
+      <td>${link(r.source,"Source")}</td></tr>`).join("") || '<tr><td colspan="8">No sourced results match these filters.</td></tr>';
+    chart(items);
+    snapshot(items);
+    comparison();
+  }
+  function opponents(){
+    const previous = el("opponent").value;
+    const own = new Set(catalog.results.filter(r=>r.team_id===team.id).map(stageKey));
+    const overlap = new Map();
+    for(const row of catalog.results){
+      if(own.has(stageKey(row))) overlap.set(row.team_id,(overlap.get(row.team_id)||0)+1);
+    }
+    const candidates = catalog.teams.filter(t=>t.id!==team.id).sort((a,b)=>
+      (overlap.get(b.id)||0)-(overlap.get(a.id)||0) ||
+      (rankings.get(a.id)?.rank_no??Infinity)-(rankings.get(b.id)?.rank_no??Infinity) ||
+      a.name.localeCompare(b.name));
+    el("opponent").innerHTML=options(candidates.map(t=>[t.id,t.name]));
+    if(candidates.some(t=>t.id===previous))el("opponent").value=previous;
+    el("opponent").disabled=!candidates.length;
+  }
+  function comparison(){
+    const other = teamsById.get(el("opponent").value);
+    const scope = Object.values(collect("resultFilters")).filter(Boolean);
+    el("scope").textContent = `Team form filters · ${scope.join(" · ")||"All seasons and stages"}. Each row compares the same tournament and stage.`;
+    if(!other){
+      el("comparison").innerHTML=empty("A second team is required to compare results.");
+      return;
+    }
+    const pairs = [];
+    for(const a of filteredResults().filter(r=>r.team_id===team.id)){
+      const b = stages.get(stageKey(a)).find(r=>r.team_id===other.id);
+      if(b)pairs.push([a,b]);
+    }
+    if(!pairs.length){
+      el("comparison").innerHTML=empty(`No shared stage results for ${team.name} and ${other.name} in this selection.`);
+      return;
+    }
+    const ranked = pairs.filter(pair=>pair.every(r=>Number.isFinite(r.placement)));
+    const ahead = ranked.filter(([a,b])=>a.placement<b.placement).length;
+    const behind = ranked.filter(([a,b])=>a.placement>b.placement).length;
+    const format = r => `<td>${Number.isFinite(r.placement)?"#"+r.placement:"—"}</td><td>${esc(r.finish_points)}</td><td>${esc(r.points)}</td>`;
+    const list = pairs.map(([a,b])=>{
+      const gap = Number.isFinite(a.points) && Number.isFinite(b.points)?a.points-b.points:null;
+      return `<tr><td>${stageButton(a)}<small>${esc(a.stage)}</small></td>${format(a)}${format(b)}
+        <td class="${gap>0?"ahead":""}">${gap>0?"+":""}${esc(gap)}</td></tr>`;
+    }).join("");
+    const name = esc(team.name);
+    const rival = esc(other.name);
+    const text = ranked.length ? `${name} placed higher ${ahead} times and ${rival} placed higher ${behind} times across ${ranked.length} stages with both placements recorded.` : "Placements unavailable.";
+    el("comparison").innerHTML = `<div class="matchup"><strong>${pairs.length} shared stages</strong><span>${text}</span></div>
+      <div class="tablewrap"><table class="versus">
+        <thead><tr><th></th><th colspan="3">${name}</th><th colspan="3">${rival}</th><th></th></tr>
+        <tr><th>Event</th><th>Rank</th><th>Finish pts</th><th>Total</th><th>Rank</th><th>Finish pts</th><th>Total</th><th>Point gap¹</th></tr></thead>
+        <tbody>${list}</tbody></table></div><small>¹ ${name} minus ${rival}. A positive gap favours ${name}.</small>`;
+  }
+  function board(){
+    const selected = stages.get(el("eventStage").value);
+    if(!selected){
+      el("boardNote").textContent="No standings available.";
+      el("board").innerHTML="";
+      return;
+    }
+    const items = [...selected].sort((a,b)=>(a.placement??Infinity)-(b.placement??Infinity));
+    const leader = items.find(r=>r.placement===1);
+    const source = items[0].source;
+    el("boardNote").innerHTML=`${items.length} recorded ${items.length===1?"team":"teams"} · ${esc(events.get(items[0].event_id).end_date)} · ${link(source,"Published results")}`;
+    el("board").innerHTML=items.map(r=>{
+      const gap = Number.isFinite(leader?.points)&&Number.isFinite(r.points)?leader.points-r.points:null;
+      return `<tr class="${r.team_id===team.id?"chosen":""}"><td>${esc(r.placement)}</td><td>${teamButton(r.team_id)}</td>
+        <td>${esc(r.wins)}</td><td>${esc(r.finish_points)}</td><td>${esc(r.points)}</td><td>${esc(gap)}</td></tr>`;
+    }).join("");
+  }
+  const directory = catalog.teams.map(t=>{
+    const records = catalog.results.filter(r=>r.team_id===t.id);
+    const places = valid(records.map(r=>r.placement));
+    const rank = rankings.get(t.id);
+    return {team:t,rank:rank?.rank_no,points:rank?.total_points,stages:records.length,
+      podiums:places.length?podiums(records):null,best:places.length?Math.min(...places):null};
+  });
+  function teamDirectory(){
+    const query = normalize(el("teamFilter").value);
+    const mode = el("coverage").value;
+    const sort = el("teamSort").value;
+    const list = directory.filter(r=>(!query || [r.team.name,r.team.aliases].some(s=>normalize(s).includes(query)))
+      && (mode!=="results"||r.stages) && (mode!=="ranked"||r.rank));
+    list.sort((a,b)=>{
+      if(sort==="name")return a.team.name.localeCompare(b.team.name);
+      if(sort!=="rank"&&a[sort]!==b[sort])return (b[sort]??-1)-(a[sort]??-1);
+      return (a.rank??Infinity)-(b.rank??Infinity) || a.team.name.localeCompare(b.team.name);
+    });
+    el("directoryCount").textContent=`${list.length} of ${directory.length} teams`;
+    el("teamRows").innerHTML=list.map(r=>`<tr class="${team.id===r.team.id?"chosen":""}">
+      <td>${esc(r.rank)}</td><td>${teamButton(r.team.id)}</td><td>${esc(r.points)}</td>
+      <td>${r.stages}</td><td>${esc(r.podiums)}</td><td>${esc(r.best)}</td>
+      <td>${r.team.id===team.id?"Selected":`<button class="textBtn" data-versus="${esc(r.team.id)}">Compare</button>`}</td>
+      </tr>`).join("") || '<tr><td colspan="7">No teams match your search.</td></tr>';
+    el("directoryNote").textContent=`KIE rankings as of ${catalog.rankings[0]?.observed_on??"unknown"}. Stage counts and podiums use the full local archive.`;
+  }
+  const normalize = text=>text.toLowerCase().replace(/[\s_-]+/g,"");
+  el("opponent").onchange=comparison;
+  el("compareFilters").onclick=()=>{
+    location.hash="#overview";
+    el("resultFilters").scrollIntoView({block:"center"});
+    el("result-year").focus({preventScroll:true});
+  };
+  el("eventStage").innerHTML=options([...stages].map(([key,items])=>[key,stageName(items[0])]));
+  el("eventStage").onchange=board;
+  el("teamFilter").oninput=teamDirectory;
+  el("coverage").onchange=el("teamSort").onchange=teamDirectory;
+  function clearFilters(){
+    el("resultFilters").querySelectorAll("select").forEach(s=>s.value="");
+  }
+  el("resetFilters").onclick=()=>{clearFilters();resultTable()};
+  document.addEventListener("click",event=>{
+    const button=event.target.closest("button");
+    if(!button)return;
+    if(button.dataset.board){
+      el("eventStage").value=button.dataset.board;
+      board();
+      location.hash="#standings";
+    }
+    if(button.dataset.profile)selectTeam(teamsById.get(button.dataset.profile));
+    if(button.dataset.versus){
+      el("opponent").value=button.dataset.versus;
+      comparison();
+      location.hash="#compare";
+    }
+  });
   function teamDetails(){
     const r = catalog.rankings.find(row=>row.team_id===team.id);
     el("reviewTeam").textContent=team.name;
@@ -115,7 +344,10 @@ async function boot() {
     const query=el("findEvent").value.trim().toLowerCase();
     const list=catalog.events.filter(e=>
       (!category||e.category===category) && e.name.toLowerCase().includes(query) && e.game===team.game && (when==="All" || (when==="Past"?e.end_date<now:e.end_date>=now))).sort((a,b)=>when==="Past"?b.end_date.localeCompare(a.end_date):a.start_date.localeCompare(b.start_date));
-    el("events").innerHTML=list.map(e=>`<div class="event"><div><strong>${link(e.source,e.name)}</strong><small>${esc(e.organizer)} · ${esc(e.category)} · ${esc(e.tier?(/^Tier /.test(e.tier)?e.tier:e.tier+" tier"):"Tier unassigned")}</small></div><span>${esc(e.start_date)} – ${esc(e.end_date)}</span></div>`).join("") || empty("No events listed in this date range.");
+    el("events").innerHTML=list.map(e=>{
+      const boards=[...stages.values()].filter(group=>group[0].event_id===e.id);
+      const links=boards.map(group=>`<button class="textBtn" data-board="${esc(stageKey(group[0]))}">${esc(group[0].stage)} standings</button>`).join(" · ");
+      return `<div class="event"><div><strong>${link(e.source,e.name)}</strong>${links?`<div>${links}</div>`:""}<small>${esc(e.organizer)} · ${esc(e.category)} · ${esc(e.tier?(/^Tier /.test(e.tier)?e.tier:e.tier+" tier"):"Tier unassigned")}</small></div><span>${esc(e.start_date)} – ${esc(e.end_date)}</span></div>`}).join("") || empty("No events listed in this date range.");
   }
   el("when").onchange=calendar;
   el("organizer").onchange=calendar;
@@ -123,7 +355,7 @@ async function boot() {
   el("reload").onclick=()=>location.reload();
   // Preserve the open review and question when newer records arrive.
   const initialLog=JSON.stringify(catalog.sync_log);
-  setInterval(async()=>{
+  if(catalog.automatic)setInterval(async()=>{
     if(document.hidden)return;
     try{
       const latest=await api("catalog");
@@ -150,16 +382,31 @@ async function boot() {
   el("search").oninput=()=>{
     const q=el("search").value.trim().toLowerCase();
     el("searchResults").hidden=!q;
-    const normalize = text=>text.toLowerCase().replace(/[\s_-]+/g,"");
     const region=t=>t.region==="Unconfirmed"&&catalog.rankings.some(r=>r.team_id===t.id)?"India circuit":t.region;
     const matches=catalog.teams.filter(t=>[t.name,t.aliases,region(t)].some(value=>normalize(value).includes(normalize(q))));
     el("searchResults").innerHTML=matches.map(t=>`<button data-team="${esc(t.id)}">${esc(t.name)} · ${esc(region(t))}</button>`).join("") || "No tracked teams match.";
   };
-  el("searchResults").onclick=e=>{
-    const match=catalog.teams.find(t=>t.id===e.target.dataset.team);
+  function selectTeam(match){
     if(!match)return;
-    team=match;sessionStorage.setItem("team",team.id);teamDetails();
-    el("search").value="";el("searchResults").hidden=true;resultTable();analysis().catch(fail);calendar();location.hash="#overview";
+    team=match;
+    sessionStorage.setItem("team",team.id);
+    el("search").value="";
+    el("searchResults").hidden=true;
+    clearFilters();
+    teamDetails();
+    opponents();
+    resultTable();
+    board();
+    teamDirectory();
+    analysis().catch(fail);
+    calendar();
+    location.hash="#overview";
+    el("overview").scrollIntoView();
+  }
+  el("searchResults").onclick=e=>selectTeam(teamsById.get(e.target.dataset.team));
+  el("search").onkeydown=e=>{
+    if(e.key==="Enter"&&!el("searchResults").hidden)el("searchResults").querySelector("button")?.click();
+    if(e.key==="Escape")el("searchResults").hidden=true;
   };
   const fields=[
     "Match",["event_id","Tournament",catalog.events.map(e=>[e.id,e.name])],["stage","Stage",catalog.stages],["round_no","Match number","number",true],["map","Map",catalog.maps],["phase","Zone number","number",true],
@@ -188,6 +435,15 @@ async function boot() {
     }catch(err){el("formError").textContent=err.message}
   };
   function nav(){document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.hash===(location.hash||"#overview")))}
-  window.addEventListener("hashchange",nav);nav();teamDetails();feeds();resultTable();calendar();await analysis();
+  window.addEventListener("hashchange",nav);nav();
+  teamDetails();
+  opponents();
+  feeds();
+  resultTable();
+  board();
+  teamDirectory();
+  calendar();
+  await analysis();
+  if(location.hash)el(location.hash.slice(1))?.scrollIntoView();
 }
 boot().catch(error => { document.getElementById("status").textContent = "Unable to load workspace. " + error.message; });

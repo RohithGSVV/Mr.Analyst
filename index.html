@@ -1,12 +1,59 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr.Analyst · BGMI scouting</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body><aside><a class="brand" href="#overview"><i aria-hidden="true">M</i>Mr.Analyst</a><div class="game">BGMI <small>Scouting workspace</small></div><nav aria-label="Workspace">
-<a href="#overview">Team overview</a><a href="#analyst">Ask the analyst</a><a href="#rotations">Rotation review</a><a href="#calendar">Event calendar</a><a href="#feeds">Broadcasts</a></nav><div class="railfoot">BATTLEGROUNDS MOBILE INDIA</div></aside>
-<main><header><span>BGMI <b>/</b> Team scouting</span><label class="search">Team or region <input id="search" type="search" placeholder="Search GodLike, GODL, India…"></label></header>
+<a href="#overview">Team overview</a><a href="#compare">Head to head</a><a href="#standings">Stage standings</a><a href="#directory">Team directory</a><a href="#analyst">Ask the analyst</a><a href="#rotations">Rotation review</a><a href="#calendar">Event calendar</a><a href="#feeds">Broadcasts</a></nav><div class="railfoot">Local BGMI archive</div></aside>
+<main><header><span>BGMI <b>/</b> Team scouting</span><label class="search">Team or region <input id="search" type="search" placeholder="GodLike, GODL, India…"></label></header>
 <div id="searchResults" hidden></div><div id="status" role="status"></div><p id="updateNotice" hidden>New collection results are available. <a href="#feeds">View updates</a></p>
 <section id="overview"><div class="hero"><div><p class="kicker">TEAM DOSSIER</p><h1 id="teamName">GodLike Esports</h1><p id="teamMeta">India &nbsp; / &nbsp; BGMI &nbsp; / &nbsp; Tracking since 2024</p></div><div class="radar" aria-hidden="true"><i></i><b></b><em></em></div></div>
-<div id="standing"></div><div class="sectionhead"><div><p class="kicker">Competition record</p><h2>Stage results</h2></div><span id="count"></span></div>
-<div class="filters" id="resultFilters"></div><div class="tablewrap"><table><thead><tr><th>Event</th><th>Stage</th><th>Rank</th><th>Matches</th><th>Wins</th><th>Finish pts</th><th>Total pts</th></tr></thead><tbody id="results"></tbody></table></div>
+<div id="standing"></div>
+<div class="sectionhead">
+  <div><p class="kicker">Competition record</p><h2>Team form</h2></div>
+  <button id="resetFilters" type="button">Clear filters</button>
+</div>
+<div class="filters" id="resultFilters"></div>
+<div id="snapshot" aria-live="polite"></div>
+<div class="formGrid">
+  <article><h3>Points by stage</h3>
+    <div class="legend"><span>Finish points</span><span>Remaining points</span><span>Total only</span></div>
+    <div id="scoreChart"></div>
+  </article>
+  <article><h3>Scouting notes</h3><div id="insights"></div></article>
+</div>
+<div class="sectionhead"><h3>Stage results</h3><span id="count"></span></div>
+<div class="tablewrap"><table><thead><tr><th>Event</th><th>Stage</th><th>Rank</th><th>Matches</th><th>Wins</th><th>Finish pts</th><th>Total pts</th><th>Source</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+<section id="compare">
+  <div class="sectionhead">
+    <div><p class="kicker">Head to head</p><h2>Shared stages</h2></div>
+    <label>Compare with <select id="opponent"></select></label>
+  </div>
+  <div class="scopeLine"><span id="scope" class="muted"></span><button id="compareFilters" class="textBtn">Edit filters</button></div>
+  <div id="comparison" aria-live="polite"></div>
+</section>
+<section id="standings">
+  <div class="sectionhead">
+    <div><p class="kicker">Tournament archive</p><h2>Stage standings</h2></div>
+    <label>Event and stage <select id="eventStage"></select></label>
+  </div>
+  <p id="boardNote"></p>
+  <div class="tablewrap"><table><thead><tr>
+    <th>Place</th><th>Team</th><th>Wins</th><th>Finish pts</th><th>Total pts</th><th>Gap to first</th>
+  </tr></thead><tbody id="board"></tbody></table></div>
+</section>
+<section id="directory">
+  <div class="sectionhead">
+    <div><p class="kicker">BGMI circuit</p><h2>Team directory</h2></div>
+    <span id="directoryCount"></span>
+  </div>
+  <div class="filters">
+    <label>Team or tag <input id="teamFilter" type="search" placeholder="Find a team"></label>
+    <label>Show <select id="coverage"><option value="">All teams</option><option value="results">With stage results</option><option value="ranked">Ranked teams</option></select></label>
+    <label>Sort by <select id="teamSort"><option value="rank">KIE rank</option><option value="name">Team name</option><option value="stages">Most stages</option><option value="podiums">Most podiums</option></select></label>
+  </div>
+  <div class="tablewrap directoryTable"><table><thead><tr>
+    <th>KIE rank</th><th>Team</th><th>KIE points</th><th>Stages</th><th>Podiums</th><th>Best place</th><th>Compare</th>
+  </tr></thead><tbody id="teamRows"></tbody></table></div>
+  <small id="directoryNote"></small>
 </section>
 <section id="analyst">
   <div class="sectionhead"><div><p class="kicker">Scouting desk</p><h2>Ask the analyst</h2></div></div>
@@ -23,7 +70,7 @@
 <section id="rotations"><div class="sectionhead"><div><p class="kicker">Match analysis</p><h2>Rotation review</h2></div><button id="openReview" class="primary">Log a phase</button></div>
 <div class="filters" id="reviewFilters"></div><div class="analysisgrid"><article><h3>Finishes by zone</h3><div id="zones"></div></article><article><h3>Entry by circle pull</h3><div id="pulls"></div></article></div>
 <h3>Observed routes</h3><div id="routes"></div><div class="note"><div><h3>Scouting note</h3><p id="aiHint"></p></div><button id="summarize" type="button">Generate note</button></div><div id="noteText" aria-live="polite"></div></section>
-<section id="calendar"><div class="sectionhead"><div><p class="kicker">BGMI circuit</p><h2>Event calendar</h2></div><label>Show <select id="when"><option>Upcoming &amp; active</option><option>Past</option><option>All</option></select></label></div><div class="filters">
+<section id="calendar"><div class="sectionhead"><div><p class="kicker">BGMI circuit</p><h2>Event calendar</h2></div><label>Show <select id="when"><option>All</option><option>Past</option><option>Upcoming &amp; active</option></select></label></div><div class="filters">
 <label>Competition <select id="organizer"><option value="">All</option><option>Official</option><option>Third-party</option></select></label>
 <label>Find an event <input id="findEvent" type="search" placeholder="Tournament name"></label>
 </div><div id="events"></div></section>

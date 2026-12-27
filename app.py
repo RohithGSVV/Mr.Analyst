@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
                     "SELECT * FROM rankings WHERE observed_on=(SELECT MAX(observed_on) FROM rankings) ORDER BY rank_no")]
                 state["broadcasts"] = [dict(r) for r in db.execute(
                     "SELECT * FROM broadcasts ORDER BY published DESC LIMIT 60")]
-                state["automatic"] = os.getenv("AUTO_COLLECT","1") == "1"
+                state["automatic"] = os.getenv("AUTO_COLLECT","0") == "1"
             state.update(stages=STAGES, maps=MAPS, modes=MODES, shapes=SHAPES, ai=bool(os.getenv("NVIDIA_API_KEY")))
             return self.send(200, state)
         self.send(404, {"error": "Unknown path"})

@@ -15,3 +15,61 @@ summary{cursor:pointer;color:#20593c;font-weight:600}
 #broadcasts time{white-space:nowrap}
 #events .event div,#broadcasts .event div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:850px){nav{flex-wrap:wrap}aside{flex-wrap:wrap}.filters label,.filters select{max-width:100%}}
+
+
+aside{overflow-y:auto}
+nav{gap:.18rem}
+nav a{font-size:.96rem;padding:.55rem .7rem}
+.game{margin:1.7rem 0 1rem}
+.railfoot{padding-top:1rem}
+main{min-width:0}
+.hero{min-height:156px;padding:clamp(1.25rem,3vw,2.25rem)}
+.hero h1{font-size:clamp(2.2rem,4vw,3.65rem);overflow-wrap:anywhere}
+#standing{justify-content:space-between;gap:1rem;padding:1.1rem 0}
+#standing div{align-content:start}
+#standing small,#snapshot small{font-size:.875rem}
+#standing a{padding:.25rem 0}
+#snapshot{display:grid;grid-template-columns:repeat(4,1fr);background:#e1ebdd;color:#163b30;border-radius:8px;margin:1rem 0}
+#snapshot div{padding:1.05rem 1.15rem;display:grid;align-content:start;gap:.25rem;border-left:1px solid #c5d6c4}
+#snapshot div:first-child{border-left:none}
+#snapshot strong{font-size:1.9rem;letter-spacing:-.055em;line-height:1.2}
+.formGrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);gap:1rem}
+.formGrid article{min-width:0}
+.legend{display:flex;gap:.35rem .85rem;flex-wrap:wrap;color:#4e6156;font-size:.825rem;margin-bottom:.6rem}
+.legend span:before{content:"";display:inline-block;width:.68rem;height:.68rem;border-radius:2px;background:#1d6650;margin-right:.4rem}
+.legend span:nth-child(2):before{background:#b6d56b}
+.legend span:last-child:before{background:#8a9a9f}
+.scoreLine{display:grid;grid-template-columns:minmax(7rem,34%) 1fr 2.3rem;align-items:center;gap:.6rem;text-align:left;font-weight:600;width:100%;border:0;border-bottom:1px solid #e7ebe6;border-radius:0;padding:.6rem .1rem;font-size:.9rem}
+.scoreLine:hover,.textBtn:hover{background:#eff6ec}
+.scoreLine b{text-align:right}
+.scoreLine small,td small{display:block;font-weight:400;font-size:.8rem}
+.track,.segments,.segments span{display:block;height:.9rem;border-radius:3px;overflow:hidden}
+.track{background:#edf1ed}
+.segments{background:#b6d56b}
+.segments span{background:#1d6650;border-radius:0}
+.unassigned{background:#8a9a9f}
+#insights p{font-size:1rem;line-height:1.55;color:#41564a;margin:.3rem 0 1.1rem}
+#insights p:last-child{margin-bottom:0}
+.textBtn{padding:.15rem .1rem;border:none;background:transparent;color:#24634a;text-decoration:underline;text-underline-offset:.18em;font-size:inherit}
+#compare label,#standings label{display:grid;gap:.2rem;max-width:100%;min-width:0}
+#opponent,#eventStage{max-width:min(100%,26rem);text-overflow:ellipsis}
+.matchup{display:flex;gap:1rem;align-items:center;border-left:4px solid #accf54;background:#e3ecde;margin-bottom:1rem;padding:1rem}
+.matchup strong{white-space:nowrap}
+.versus tr td:nth-child(2),.versus thead tr:nth-child(2) th:nth-child(2){text-align:right}
+.versus thead tr:first-child th{text-align:center;background:#193d32;color:white}
+.versus thead tr:first-child th:nth-child(3){background:#345a4e}
+.versus td:nth-child(2),.versus td:nth-child(5),.versus td:last-child{border-left:1px solid #dce3dc}
+.ahead{color:#1b6a49;font-weight:700}
+.chosen{background:#e6f3c9}
+.directoryTable{max-height:33rem}
+.directoryTable thead th{position:sticky;top:0}
+td{font-variant-numeric:tabular-nums}
+#directoryNote,.versus+small{display:block;margin-top:.6rem}
+@media(max-width:1080px){.formGrid{grid-template-columns:1fr}#snapshot{grid-template-columns:1fr 1fr}#snapshot div:nth-child(3){border-left:0}.sectionhead{flex-wrap:wrap}}
+@media(max-width:850px){aside{align-items:start}.railfoot{display:none}nav a{font-size:.9rem}.matchup{display:grid;gap:.25rem}}
+@media(max-width:580px){#snapshot div{padding:.75rem}#snapshot strong{font-size:1.55rem}#resultFilters{display:grid;grid-template-columns:1fr 1fr}#standing{display:grid;grid-template-columns:1fr 1fr}.formGrid article{padding:.75rem}.scoreLine{grid-template-columns:minmax(6rem,36%) 1fr 2rem;gap:.25rem}.sectionhead label{width:100%}nav{gap:0}nav a{font-size:.875rem;padding:.4rem .5rem}.search input{min-height:2.65rem}}
+
+
+.scopeLine{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.9rem}
+.search input{width:min(17rem,100%)}
+@media(max-width:580px){.search input{width:100%}}

@@ -356,7 +356,7 @@ def scheduler():
 
 
 def start():
-    if os.getenv("AUTO_COLLECT","1") == "1":
+    if os.getenv("AUTO_COLLECT","0") == "1":
         threading.Thread(target=scheduler,daemon=True,name="bgmi-collector").start()
 
 
